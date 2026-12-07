@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Путевой лист №2027 — Новогодний спецрейс</title>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: radial-gradient(circle at top, #1e3246 0%, #0b131c 100%);
+            color: #ffffff;
+            margin: 0;
+            padding: 16px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Снег */
+        #snowCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .container {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 420px;
+            background: rgba(20, 33, 48, 0.88);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 20px;
+            padding: 22px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
+        }
+
+        .header-badge {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 183, 3, 0.15);
+            border: 1px solid rgba(255, 183, 3, 0.4);
+            color: #ffb703;
+            padding: 6px 12px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            margin-bottom: 16px;
+        }
+
+        h1 { font-size: 22px; margin: 0 0 8px 0; color: #ffffff; }
+        h2 { font-size: 18px; margin: 0 0 10px 0; color: #ffb703; }
+        p { font-size: 14px; color: #cbd5e1; line-height: 1.5; margin: 0 0 16px 0; }
+
+        /* Прогресс-бар маршрута */
+        .route-progress {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            position: relative;
+        }
+        .route-progress::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 10%;
+            right: 10%;
+            height: 3px;
+            background: #2c4257;
+            z-index: 0;
+            transform: translateY(-50%);
+        }
+        .step-dot {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #1e2f40;
+            border: 2px solid #3b556e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: bold;
+            z-index: 1;
+            transition: 0.3s;
+        }
+        .step-dot.active {
+            background: #ffb703;
+            color: #0b131c;
+            border-color: #ffb703;
+            box-shadow: 0 0 12px rgba(255, 183, 3, 0.6);
+        }
+        .step-dot.done {
+            background: #2a9d8f;
+            border-color: #2a9d8f;
+            color: white;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 14px;
+            margin-bottom: 12px;
+            border-radius: 12px;
+            border: 1px solid #3b556e;
+            background: #13202e;
+            color: #ffffff;
+            font-size: 16px;
+            outline: none;
+        }
+        input:focus, select:focus { border-color: #ffb703; }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border-radius: 12px;
+            border: none;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn-primary { background: #e63946; color: white; box-shadow: 0 4px 15px rgba(230, 57, 70, 0.4); }
+        .btn-scan { background: #ffb703; color: #0b131c; }
+        .btn-tg { background: #24A1DE; color: white; margin-top: 10px; }
+        .btn-wa { background: #25D366; color: white; margin-top: 10px; }
+
+        .screen { display: none; animation: fadeIn 0.35s ease; }
+        .screen.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Мини-игра */
+        #gameArea {
+            width: 100%;
+            height: 240px;
+            background: #0f1a24;
+            border: 2px dashed #3b556e;
+            border-radius: 14px;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 14px;
+            touch-action: manipulation;
+        }
+        .falling-item {
+            position: absolute;
+            font-size: 34px;
+            cursor: pointer;
+            user-select: none;
+            padding: 6px;
+            transition: transform 0.1s;
+        }
+        .falling-item:active { transform: scale(1.3); }
+
+        /* Итоговый талон */
+        .ticket {
+            background: linear-gradient(135deg, #1b2e42 0%, #132130 100%);
+            border: 2px dashed #ffb703;
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 16px;
+            position: relative;
+        }
+        .stamp {
+            display: inline-block;
+            border: 2px solid #2a9d8f;
+            color: #2a9d8f;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-weight: 800;
+            font-size: 12px;
+            transform: rotate(-3deg);
+            margin-bottom: 10px;
+        }
+        .bonus-tag {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #ffb703;
+            margin-top: 12px;
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="snowCanvas"></canvas>
+
+<div class="container">
+    <div class="header-badge">
+        <span>🚚 ПУТЕВОЙ ЛИСТ №2027</span>
+        <span>ДОПУСК: 100%</span>
+    </div>
+
+    <div class="route-progress" id="progressBar" style="display:none;">
+        <div class="step-dot" id="dot1">1</div>
+        <div class="step-dot" id="dot2">2</div>
+        <div class="step-dot" id="dot3">3</div>
+        <div class="step-dot" id="dot4">🏁</div>
+    </div>
+
+    <!-- ЭКРАН 0: СТАРТ -->
+    <div class="screen active" id="screen0">
+        <h1>🎄 Новогодний спецрейс</h1>
+        <p>Оформи праздничный путевой лист, пройди 3 контрольные точки маршрута и забери свой груз удачи на 2027 год!</p>
+        <input type="text" id="userName" placeholder="Введи имя (например: Алексей)">
+        <select id="userRole">
+            <option value="driver">🚚 Водитель / Экспедитор</option>
+            <option value="warehouse">📦 Сотрудник склада / Кладовщик</option>
+            <option value="logistics">🗺️ Логист / Диспетчер</option>
+            <option value="manager">⚙️ Менеджер / Отдел продаж</option>
+        </select>
+        <button class="btn btn-primary" onclick="startQuest()">Открыть путевой лист ➔</button>
+    </div>
+
+    <!-- ЭКРАН 1: ТОЧКА 1 (СКЛАД) -->
+    <div class="screen" id="screen1">
+        <h2>📍 Точка 1: Склад погрузки</h2>
+        <p>Чтобы выехать на линию, отсканируй главную посылку с новогодним настроением и проверь отсутствие пересорта.</p>
+        <div style="text-align:center; font-size: 54px; margin: 15px 0;">📦🏷️</div>
+        <button class="btn btn-scan" onclick="scanStep1()">🔫 Пикнуть сканером ТСД</button>
+    </div>
+
+    <!-- ЭКРАН 2: ТОЧКА 2 (МИНИ-ИГРА) -->
+    <div class="screen" id="screen2">
+        <h2>📍 Точка 2: Срочная приемка!</h2>
+        <p>С верхней полки посыпались дефицитные запчасти и мандарины! Поймай <b>5 штук</b>, пока они не упали (нажимай на них).</p>
+        <div style="text-align:center; font-weight:bold; color:#ffb703; margin-bottom:8px;">
+            Поймано: <span id="scoreDisplay">0</span> / 5
+        </div>
+        <div id="gameArea"></div>
+    </div>
+
+    <!-- ЭКРАН 3: ТОЧКА 3 (ТРАССА) -->
+    <div class="screen" id="screen3">
+        <h2>📍 Точка 3: Зеленый коридор</h2>
+        <p>Груз на борту! Осталось включить режим «Без пробок и форс-мажоров» на весь 2027 год и финишировать.</p>
+        <div style="text-align:center; font-size: 54px; margin: 15px 0;">🚦🟢🚚</div>
+        <button class="btn btn-primary" onclick="finishQuest()">Поставить печать и финишировать 🏁</button>
+    </div>
+
+    <!-- ЭКРАН 4: ФИНАЛ -->
+    <div class="screen" id="screen4">
+        <div class="ticket">
+            <div class="stamp">РЕЙС ВЫПОЛНЕН БЕЗ ЗАМЕЧАНИЙ</div>
+            <h2 id="finalTitle" style="margin-top:4px;"></h2>
+            <p id="finalWish" style="color:#ffffff; margin-bottom:0;"></p>
+            <div class="bonus-tag" id="finalBonus"></div>
+        </div>
+
+        <button class="btn btn-tg" onclick="shareTg()">✈️ Отправить коллегам в Telegram</button>
+        <button class="btn btn-wa" onclick="shareWa()">💬 Поделиться в WhatsApp</button>
+    </div>
+</div>
+
+<script>
+    // --- 1. ЗВУКОВОЙ СИНТЕЗАТОР (ТСД-СКАНЕР И УСПЕХ) ---
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playScannerBeep() {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(2400, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+xt = gameScore;
+const area = document.getElementById('gameArea');
+area.innerHTML = '';
+const icons = ['⚙️', '🔧', '🛞', '🔋', '🍊', '🎁'];
+gameInterval = setInterval(() => {
+if (gameScore >= 5) return;
+const item = document.createElement('div');
+item.className = 'falling-item';
+item.innerText = icons[Math.floor(Math.random() * icons.length)];
+item.style.left = Math.floor(Math.random() * (area.clientWidth - 45)) + 'px';
+item.style.top = '-40px';
+area.appendChild(item);
+let pos = -40;
+const speed = 2.5 + Math.random() * 2;
+const fall = setInterval(() => {
+pos += speed;
+item.style.top = pos + 'px';
+if (pos > area.clientHeight) {
+clearInterval(fall);
+item.remove();
+}
+}, 16);
+const catchHandler = (e) => {
+e.preventDefault();
+playScannerBeep();
+clearInterval(fall);
+item.remove();
+gameScore++;
+document.getElementById('scoreDisplay').innerText = gameScore;
+if (gameScore >= 5) {
+clearInterval(gameInterval);
+area.innerHTML = '✅ Приемка завершена!';
+setTimeout(() => showScreen(3), 700);
+}
+};
+item.addEventListener('touchstart', catchHandler);
+item.addEventListener('mousedown', catchHandler);
+}, 650);
+}
+function finishQuest() {
+playWinChime();
+const data = wishesData[userRole];
+document.getElementById('finalTitle').innerText = ${userName}, с Новым 2027 годом!;
+document.getElementById('finalWish').innerText = data.text;
+document.getElementById('finalBonus').innerText = data.bonus;
+showScreen(4);
+}
+// --- 4. ШЕРИНГ В МЕССЕНДЖЕРЫ ---
+function getShareText() {
+return encodeURIComponent(🚚 Я прошел новогодний путевой лист на 2027 год! Пройди и ты свой спецрейс и забери груз удачи:\n${window.location.href});
+}
+function shareTg() {
+window.open(https://t.me{encodeURIComponent(window.location.href)}&text=${encodeURIComponent('🚚 Новогодний путевой лист 2027 для коллег! Пройди спецрейс и получи груз удачи:')}, '_blank');
+}
+function shareWa() {
+window.open(https://whatsapp.com{getShareText()}, '_blank');
+}
+// --- 5. АНИМАЦИЯ СНЕГА ---
+const canvas = document.getElementById('snowCanvas');
+const ctx = canvas.getContext('2d');
+let width = canvas.width = window.innerWidth;
+let height = canvas.height = window.innerHeight;
+window.addEventListener('resize', () => {
+width = canvas.width = window.innerWidth;
+height = canvas.height = window.innerHeight;
+});
+const flakes = Array.from({ length: 55 }, () => ({
+x: Math.random() * width,
+y: Math.random() * height,
+r: Math.random() * 3 + 1,
+d: Math.random() * 1 + 0.5
+}));
+function drawSnow() {
+ctx.clearRect(0, 0, width, height);
+ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+ctx.beginPath();
+flakes.forEach(f => {
+ctx.moveTo(f.x, f.y);
+ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2, true);
+});
+ctx.fill();
+flakes.forEach(f => {
+f.y += f.d;
+f.x += Math.sin(f.y * 0.01) * 0.5;
+if (f.y > height) {
+f.y = -5;
+f.x = Math.random() * width;
+}
+});
+requestAnimationFrame(drawSnow);
+}
+drawSnow();
+
+### Что внутри реализовано:
+* **Маршрут из 3 точек + финал:** Пользователь вводит имя, выбирает свою роль (Водитель, Склад, Логист или Менеджер) и двигается по шкале прогресса сверху.
+* **Звуковой движок:** При нажатии на кнопку «Пикнуть сканером ТСД» и при ловле запчастей раздается реалистичный писк штрихкод-сканера, а на финише играет праздничный аккорд.
+* **Мини-игра «Срочная приемка»:** С верхней полки падают шестеренки, ключи, аккумуляторы и мандарины (`⚙️ 🔧 🛞 🔋 🍊`) — нужно поймать 5 штук пальцем на экране.
+* **Кнопки шеринга:** После получения именного «Талона допуска на 2027 год» коллега может в один тап переслать ссылку на игру в **Telegram** или **WhatsApp**.
