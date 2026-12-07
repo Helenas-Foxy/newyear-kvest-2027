@@ -268,9 +268,7 @@
         <button type="button" class="btn btn-wa" onclick="shareWa()">💬 Поделиться в WhatsApp</button>
     </div>
 </div>
-
 <script>
-    // --- 1. ЗВУКОВОЙ СИНТЕЗАТОР ---
     let audioCtx = null;
 
     function initAudio() {
@@ -287,87 +285,198 @@
 
     function playScannerBeep() {
         try {
-const maxLeft = Math.max(10, area.clientWidth - 45);
-item.style.left = Math.floor(Math.random() * maxLeft) + 'px';
-item.style.top = '-40px';
-area.appendChild(item);
-let pos = -40;
-const speed = 2.5 + Math.random() * 2;
-const fall = setInterval(() => {
-pos += speed;
-item.style.top = pos + 'px';
-if (pos > area.clientHeight) {
-clearInterval(fall);
-item.remove();
-}
-}, 16);
-const catchHandler = (e) => {
-e.preventDefault();
-playScannerBeep();
-clearInterval(fall);
-item.remove();
-gameScore++;
-document.getElementById('scoreDisplay').innerText = gameScore;
-if (gameScore >= 5) {
-clearInterval(gameInterval);
-area.innerHTML = '✅ Приемка завершена!';
-setTimeout(() => showScreen(3), 700);
-}
-};
-item.addEventListener('touchstart', catchHandler, { passive: false });
-item.addEventListener('mousedown', catchHandler);
-}, 650);
-}
-function finishQuest() {
-playWinChime();
-const data = wishesData[userRole];
-document.getElementById('finalTitle').innerText = ${userName}, с Новым 2027 годом!;
-document.getElementById('finalWish').innerText = data.text;
-document.getElementById('finalBonus').innerText = data.bonus;
-showScreen(4);
-}
-// --- 4. ШЕРИНГ ---
-function shareTg() {
-const url = encodeURIComponent(window.location.href);
-const text = encodeURIComponent('🚚 Новогодний путевой лист 2027 для коллег! Пройди спецрейс и получи груз удачи:');
-window.open(https://t.me{url}&text=${text}, '_blank');
-}
-function shareWa() {
-const text = encodeURIComponent(🚚 Я прошел новогодний путевой лист на 2027 год! Пройди и ты свой спецрейс и забери груз удачи:\n${window.location.href});
-window.open(https://whatsapp.com{text}, '_blank');
-}
-// --- 5. СНЕГ ---
-const canvas = document.getElementById('snowCanvas');
-const ctx = canvas.getContext('2d');
-let width = canvas.width = window.innerWidth;
-let height = canvas.height = window.innerHeight;
-window.addEventListener('resize', () => {
-width = canvas.width = window.innerWidth;
-height = canvas.height = window.innerHeight;
-});
-const flakes = Array.from({ length: 55 }, () => ({
-x: Math.random() * width,
-y: Math.random() * height,
-r: Math.random() * 3 + 1,
-d: Math.random() * 1 + 0.5
-}));
-function drawSnow() {
-ctx.clearRect(0, 0, width, height);
-ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
-ctx.beginPath();
-flakes.forEach(f => {
-ctx.moveTo(f.x, f.y);
-ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2, true);
-});
-ctx.fill();
-flakes.forEach(f => {
-f.y += f.d;
-f.x += Math.sin(f.y * 0.01) * 0.5;
-if (f.y > height) {
-f.y = -5;
-f.x = Math.random() * width;
-}
-});
-requestAnimationFrame(drawSnow);
-}
-drawSnow();
+            initAudio();
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(2400, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.14);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.14);
+        } catch (e) {}
+    }
+
+    function playWinChime() {
+        try {
+            initAudio();
+            if (!audioCtx) return;
+            const notes = [523.25, 659.25, 783.99, 1046.50];
+            notes.forEach((freq, i) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + i * 0.1);
+                gain.gain.setValueAtTime(0.15, audioCtx.currentTime + i * 0.1);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + i * 0.1 + 0.35);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime + i * 0.1);
+                osc.stop(audioCtx.currentTime + i * 0.1 + 0.35);
+            });
+        } catch (e) {}
+    }
+
+    let userName = '';
+    let userRole = 'driver';
+    let gameScore = 0;
+    let gameInterval = null;
+
+    const wishesData = {
+        driver: {
+            text: "Пусть в 2027 году солярка не мерзнет, светофоры горят только зеленым, ГАИ желает счастливого пути, а в баке и в кошельке всегда будет полный уровень!",
+            bonus: "🎁 Груз на борту: «Антипробка-2027» и вечный незамерзающий омыватель."
+        },
+        warehouse: {
+            text: "Пусть в 2027 году пересорт обходит стороной, ревизии сходятся с первого пика, накладные не теряются, а здоровье будет крепче любого стеллажа!",
+            bonus: "🎁 Груз на полке: «Безошибочный сканер» и паллета удачи."
+        },
+        logistics: {
+            text: "Пусть маршруты строятся сами собой, машины не ломаются в рейсе, клиенты не меняют адрес за 5 минут до закрытия, а нервы остаются стальными!",
+            bonus: "🎁 Выдан спецпакет: «Идеальный тайминг» и безлимитный кофе."
+        },
+        manager: {
+            text: "Пусть нужные артикулы всегда будут в наличии, поставщики не срывают сроки, планы перевыполняются легко, а премии радуют каждый месяц!",
+            bonus: "🎁 Выдан спецпакет: «Магнит для крупных заказов и легких отгрузок»."
+        }
+    };
+
+    function showScreen(num) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById('screen' + num).classList.add('active');
+        const pb = document.getElementById('progressBar');
+        if (num > 0) {
+            pb.style.display = 'flex';
+            for (let i = 1; i <= 4; i++) {
+                const dot = document.getElementById('dot' + i);
+                dot.classList.remove('active', 'done');
+                if (i < num) dot.classList.add('done');
+                if (i === num) dot.classList.add('active');
+            }
+        }
+    }
+
+    function startQuest() {
+        playScannerBeep();
+        userName = document.getElementById('userName').value.trim() || 'Коллега';
+        userRole = document.getElementById('userRole').value;
+        showScreen(1);
+    }
+
+    function scanStep1() {
+        playScannerBeep();
+        showScreen(2);
+        startMiniGame();
+    }
+
+    function startMiniGame() {
+        gameScore = 0;
+        document.getElementById('scoreDisplay').innerText = gameScore;
+        const area = document.getElementById('gameArea');
+        area.innerHTML = '';
+        const icons = ['⚙️', '🔧', '🛞', '🔋', '🍊', '🎁'];
+        if (gameInterval) clearInterval(gameInterval);
+
+        gameInterval = setInterval(() => {
+            if (gameScore >= 5) return;
+            const item = document.createElement('div');
+            item.className = 'falling-item';
+            item.innerText = icons[Math.floor(Math.random() * icons.length)];
+            const maxLeft = Math.max(10, area.clientWidth - 45);
+            item.style.left = Math.floor(Math.random() * maxLeft) + 'px';
+            item.style.top = '-40px';
+            area.appendChild(item);
+
+            let pos = -40;
+            const speed = 2.5 + Math.random() * 2;
+            const fall = setInterval(() => {
+                pos += speed;
+                item.style.top = pos + 'px';
+                if (pos > area.clientHeight) {
+                    clearInterval(fall);
+                    item.remove();
+                }
+            }, 16);
+
+            const catchHandler = (e) => {
+                e.preventDefault();
+                playScannerBeep();
+                clearInterval(fall);
+                item.remove();
+                gameScore++;
+                document.getElementById('scoreDisplay').innerText = gameScore;
+                if (gameScore >= 5) {
+                    clearInterval(gameInterval);
+                    area.innerHTML = '✅ Приемка завершена!';
+                    setTimeout(() => showScreen(3), 700);
+                }
+            };
+
+            item.addEventListener('touchstart', catchHandler, { passive: false });
+            item.addEventListener('mousedown', catchHandler);
+        }, 650);
+    }
+
+    function finishQuest() {
+        playWinChime();
+        const data = wishesData[userRole];
+        document.getElementById('finalTitle').innerText = userName + ', с Новым 2027 годом!';
+        document.getElementById('finalWish').innerText = data.text;
+        document.getElementById('finalBonus').innerText = data.bonus;
+        showScreen(4);
+    }
+
+    function shareTg() {
+        const url = encodeURIComponent(window.location.href);
+        const text = encodeURIComponent('🚚 Новогодний путевой лист 2027 для коллег! Пройди спецрейс и получи груз удачи:');
+        window.open('https://t.me' + url + '&text=' + text, '_blank');
+    }
+
+    function shareWa() {
+        const text = encodeURIComponent('🚚 Я прошел новогодний путевой лист на 2027 год! Пройди и ты свой спецрейс и забери груз удачи:\n' + window.location.href);
+        window.open('https://wa.me' + text, '_blank');
+    }
+
+    const canvas = document.getElementById('snowCanvas');
+    const ctx = canvas.getContext('2d');
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
+
+    window.addEventListener('resize', () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+    });
+
+    const flakes = Array.from({ length: 55 }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 3 + 1,
+        d: Math.random() * 1 + 0.5
+    }));
+
+    function drawSnow() {
+        ctx.clearRect(0, 0, width, height);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+        ctx.beginPath();
+        flakes.forEach(f => {
+            ctx.moveTo(f.x, f.y);
+            ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2, true);
+        });
+        ctx.fill();
+        flakes.forEach(f => {
+            f.y += f.d;
+            f.x += Math.sin(f.y * 0.01) * 0.5;
+            if (f.y > height) {
+                f.y = -5;
+                f.x = Math.random() * width;
+            }
+        });
+        requestAnimationFrame(drawSnow);
+    }
+    drawSnow();
+</script>
+</body>
+</html>
