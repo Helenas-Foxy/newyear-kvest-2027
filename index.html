@@ -21,7 +21,6 @@
             position: relative;
         }
 
-        /* Снег */
         #snowCanvas {
             position: fixed;
             top: 0;
@@ -64,7 +63,6 @@
         h2 { font-size: 18px; margin: 0 0 10px 0; color: #ffb703; }
         p { font-size: 14px; color: #cbd5e1; line-height: 1.5; margin: 0 0 16px 0; }
 
-        /* Прогресс-бар маршрута */
         .route-progress {
             display: flex;
             justify-content: space-between;
@@ -145,7 +143,6 @@
         .screen.active { display: block; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
-        /* Мини-игра */
         #gameArea {
             width: 100%;
             height: 240px;
@@ -156,6 +153,11 @@
             overflow: hidden;
             margin-bottom: 14px;
             touch-action: manipulation;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #2a9d8f;
         }
         .falling-item {
             position: absolute;
@@ -167,7 +169,6 @@
         }
         .falling-item:active { transform: scale(1.3); }
 
-        /* Итоговый талон */
         .ticket {
             background: linear-gradient(135deg, #1b2e42 0%, #132130 100%);
             border: 2px dashed #ffb703;
@@ -225,7 +226,7 @@
             <option value="logistics">🗺️ Логист / Диспетчер</option>
             <option value="manager">⚙️ Менеджер / Отдел продаж</option>
         </select>
-        <button class="btn btn-primary" onclick="startQuest()">Открыть путевой лист ➔</button>
+        <button type="button" class="btn btn-primary" onclick="startQuest()">Открыть путевой лист ➔</button>
     </div>
 
     <!-- ЭКРАН 1: ТОЧКА 1 (СКЛАД) -->
@@ -233,7 +234,7 @@
         <h2>📍 Точка 1: Склад погрузки</h2>
         <p>Чтобы выехать на линию, отсканируй главную посылку с новогодним настроением и проверь отсутствие пересорта.</p>
         <div style="text-align:center; font-size: 54px; margin: 15px 0;">📦🏷️</div>
-        <button class="btn btn-scan" onclick="scanStep1()">🔫 Пикнуть сканером ТСД</button>
+        <button type="button" class="btn btn-scan" onclick="scanStep1()">🔫 Пикнуть сканером ТСД</button>
     </div>
 
     <!-- ЭКРАН 2: ТОЧКА 2 (МИНИ-ИГРА) -->
@@ -251,7 +252,7 @@
         <h2>📍 Точка 3: Зеленый коридор</h2>
         <p>Груз на борту! Осталось включить режим «Без пробок и форс-мажоров» на весь 2027 год и финишировать.</p>
         <div style="text-align:center; font-size: 54px; margin: 15px 0;">🚦🟢🚚</div>
-        <button class="btn btn-primary" onclick="finishQuest()">Поставить печать и финишировать 🏁</button>
+        <button type="button" class="btn btn-primary" onclick="finishQuest()">Поставить печать и финишировать 🏁</button>
     </div>
 
     <!-- ЭКРАН 4: ФИНАЛ -->
@@ -263,32 +264,31 @@
             <div class="bonus-tag" id="finalBonus"></div>
         </div>
 
-        <button class="btn btn-tg" onclick="shareTg()">✈️ Отправить коллегам в Telegram</button>
-        <button class="btn btn-wa" onclick="shareWa()">💬 Поделиться в WhatsApp</button>
+        <button type="button" class="btn btn-tg" onclick="shareTg()">✈️ Отправить коллегам в Telegram</button>
+        <button type="button" class="btn btn-wa" onclick="shareWa()">💬 Поделиться в WhatsApp</button>
     </div>
 </div>
 
 <script>
-    // --- 1. ЗВУКОВОЙ СИНТЕЗАТОР (ТСД-СКАНЕР И УСПЕХ) ---
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    // --- 1. ЗВУКОВОЙ СИНТЕЗАТОР ---
+    let audioCtx = null;
+
+    function initAudio() {
+        if (!audioCtx) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (AudioContext) {
+                audioCtx = new AudioContext();
+            }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+    }
 
     function playScannerBeep() {
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'square';
-        osc.frequency.setValueAtTime(2400, audioCtx.currentTime);
-        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
-xt = gameScore;
-const area = document.getElementById('gameArea');
-area.innerHTML = '';
-const icons = ['⚙️', '🔧', '🛞', '🔋', '🍊', '🎁'];
-gameInterval = setInterval(() => {
-if (gameScore >= 5) return;
-const item = document.createElement('div');
-item.className = 'falling-item';
-item.innerText = icons[Math.floor(Math.random() * icons.length)];
-item.style.left = Math.floor(Math.random() * (area.clientWidth - 45)) + 'px';
+        try {
+const maxLeft = Math.max(10, area.clientWidth - 45);
+item.style.left = Math.floor(Math.random() * maxLeft) + 'px';
 item.style.top = '-40px';
 area.appendChild(item);
 let pos = -40;
@@ -314,7 +314,7 @@ area.innerHTML = '✅ Приемка завершена!';
 setTimeout(() => showScreen(3), 700);
 }
 };
-item.addEventListener('touchstart', catchHandler);
+item.addEventListener('touchstart', catchHandler, { passive: false });
 item.addEventListener('mousedown', catchHandler);
 }, 650);
 }
@@ -326,17 +326,17 @@ document.getElementById('finalWish').innerText = data.text;
 document.getElementById('finalBonus').innerText = data.bonus;
 showScreen(4);
 }
-// --- 4. ШЕРИНГ В МЕССЕНДЖЕРЫ ---
-function getShareText() {
-return encodeURIComponent(🚚 Я прошел новогодний путевой лист на 2027 год! Пройди и ты свой спецрейс и забери груз удачи:\n${window.location.href});
-}
+// --- 4. ШЕРИНГ ---
 function shareTg() {
-window.open(https://t.me{encodeURIComponent(window.location.href)}&text=${encodeURIComponent('🚚 Новогодний путевой лист 2027 для коллег! Пройди спецрейс и получи груз удачи:')}, '_blank');
+const url = encodeURIComponent(window.location.href);
+const text = encodeURIComponent('🚚 Новогодний путевой лист 2027 для коллег! Пройди спецрейс и получи груз удачи:');
+window.open(https://t.me{url}&text=${text}, '_blank');
 }
 function shareWa() {
-window.open(https://whatsapp.com{getShareText()}, '_blank');
+const text = encodeURIComponent(🚚 Я прошел новогодний путевой лист на 2027 год! Пройди и ты свой спецрейс и забери груз удачи:\n${window.location.href});
+window.open(https://whatsapp.com{text}, '_blank');
 }
-// --- 5. АНИМАЦИЯ СНЕГА ---
+// --- 5. СНЕГ ---
 const canvas = document.getElementById('snowCanvas');
 const ctx = canvas.getContext('2d');
 let width = canvas.width = window.innerWidth;
@@ -371,9 +371,3 @@ f.x = Math.random() * width;
 requestAnimationFrame(drawSnow);
 }
 drawSnow();
-
-### Что внутри реализовано:
-* **Маршрут из 3 точек + финал:** Пользователь вводит имя, выбирает свою роль (Водитель, Склад, Логист или Менеджер) и двигается по шкале прогресса сверху.
-* **Звуковой движок:** При нажатии на кнопку «Пикнуть сканером ТСД» и при ловле запчастей раздается реалистичный писк штрихкод-сканера, а на финише играет праздничный аккорд.
-* **Мини-игра «Срочная приемка»:** С верхней полки падают шестеренки, ключи, аккумуляторы и мандарины (`⚙️ 🔧 🛞 🔋 🍊`) — нужно поймать 5 штук пальцем на экране.
-* **Кнопки шеринга:** После получения именного «Талона допуска на 2027 год» коллега может в один тап переслать ссылку на игру в **Telegram** или **WhatsApp**.
